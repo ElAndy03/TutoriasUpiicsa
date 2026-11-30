@@ -41,6 +41,7 @@ class UpiicsaTutorsRepository(
     private var cacheResenasPorTutor: Map<String, List<String>> = emptyMap()
     private var cacheDocsTutores: List<FirestoreDoc> = emptyList()
 
+    private var boletaSesionActual: String = ""
     // --- AUTENTICACIÓN Y PERFIL ---
 
     suspend fun registrarUsuario(perfil: UsuarioPerfil, password: String): Result<UsuarioPerfil> = runCatching {
@@ -129,6 +130,7 @@ class UpiicsaTutorsRepository(
     // --- SINCRONIZACIÓN EN TIEMPO REAL ---
 
     fun iniciarSincronizacion(boletaActual: String) {
+        boletaSesionActual = boletaActual.trim()
         regTutores?.remove()
         regAsesorias?.remove()
         regResenas?.remove()
@@ -211,22 +213,27 @@ class UpiicsaTutorsRepository(
     }
 
     private fun reconstruirListaTutores() {
-        _tutores.value = cacheDocsTutores.mapNotNull { d ->
-            val boleta = d["boleta"] as? String ?: return@mapNotNull null
-            @Suppress("UNCHECKED_CAST")
-            val materias = (d["materias"] as? List<String>) ?: emptyList()
-            val disponible = d["disponible"] as? Boolean ?: true
-            TutorInfo(
-                boleta = boleta,
-                nombre = d["nombre"] as? String ?: "",
-                carrera = d["carrera"] as? String ?: "",
-                materias = materias,
-                calificacion = (d["calificacionPromedio"] as? Number)?.toFloat() ?: 5.0f,
-                disponibilidad = if (disponible) "Alta" else "No disponible",
-                horarios = d["horarios"] as? String ?: "",
-                resenas = cacheResenasPorTutor[boleta] ?: emptyList()
-            )
-        }
+        _tutores.value = cacheDocsTutores
+            .filter { d ->
+                val boleta = d["boleta"] as? String ?: ""
+                boleta.isNotBlank() && boleta != boletaSesionActual
+            }
+            .mapNotNull { d ->
+                val boleta = d["boleta"] as? String ?: return@mapNotNull null
+                @Suppress("UNCHECKED_CAST")
+                val materias = (d["materias"] as? List<String>) ?: emptyList()
+                val disponible = d["disponible"] as? Boolean ?: true
+                TutorInfo(
+                    boleta = boleta,
+                    nombre = d["nombre"] as? String ?: "",
+                    carrera = d["carrera"] as? String ?: "",
+                    materias = materias,
+                    calificacion = (d["calificacionPromedio"] as? Number)?.toFloat() ?: 5.0f,
+                    disponibilidad = if (disponible) "Alta" else "No disponible",
+                    horarios = d["horarios"] as? String ?: "",
+                    resenas = cacheResenasPorTutor[boleta] ?: emptyList()
+                )
+            }
     }
 
     // --- ACCIONES DE TUTOR, ASESORÍAS Y RESEÑAS ---
@@ -278,6 +285,7 @@ class UpiicsaTutorsRepository(
         tutorado: UsuarioPerfil,
         item: AsesoriaItem
     ): Result<Unit> = runCatching {
+        require(tutor.boleta != tutorado.boleta) { "No puedes agendar una asesoría contigo mismo" }
         val id = item.id.ifBlank { UUID.randomUUID().toString() }
         val catalogo = AppDatabase.catalogoInicialUpiicsa()
         val idMat = catalogo.find { it.nombre.equals(item.materia, ignoreCase = true) }?.idMateria ?: 1
