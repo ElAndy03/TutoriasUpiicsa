@@ -35,5 +35,6 @@ data class AsesoriaItem(
     val fecha: String,
     val hora: String,
     val puntoReunion: String,
-    val estado: String
+    val estado: String,
+    val esSoyTutor: Boolean = false
 )

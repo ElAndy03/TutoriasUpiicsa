@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -143,7 +142,7 @@ fun MisAsesoriasScreen(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(asesoriasFiltradas) { asesoria ->
+                    items(asesoriasFiltradas, key = { it.id }) { asesoria ->
                         TarjetaAsesoriaItem(
                             asesoria = asesoria,
                             onCancelar = {
@@ -154,6 +153,8 @@ fun MisAsesoriasScreen(
                             },
                             onCompletar = {
                                 onActualizarEstado(asesoria.id, "COMPLETADA")
+                            },
+                            onCalificar = {
                                 asesoriaACalificar = asesoria
                                 estrellasSeleccionadas = 5
                                 comentarioResena = ""
@@ -238,16 +239,31 @@ fun TarjetaAsesoriaItem(
     asesoria: AsesoriaItem,
     onCancelar: () -> Unit,
     onConfirmar: () -> Unit,
-    onCompletar: () -> Unit
+    onCompletar: () -> Unit,
+    onCalificar: () -> Unit
 ) {
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = asesoria.nombreCompanero,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.Black
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = asesoria.nombreCompanero,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = if (asesoria.esSoyTutor) "Impartes" else "Solicitaste",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (asesoria.esSoyTutor) GuindaIPN else AzulOscuro
+                )
+            }
+
             Spacer(modifier = Modifier.height(4.dp))
             Text(text = "Materia: ${asesoria.materia}", fontSize = 13.sp, color = Color.DarkGray)
             Text(text = "Fecha: ${asesoria.fecha}", fontSize = 13.sp, color = Color.DarkGray)
@@ -256,55 +272,110 @@ fun TarjetaAsesoriaItem(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            if (asesoria.estado == "PENDIENTE") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onCancelar,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(text = "Cancelar", fontSize = 12.sp, color = Color.DarkGray)
-                    }
-                    Button(
-                        onClick = onConfirmar,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = GuindaIPN)
-                    ) {
-                        Text(text = "Confirmar", fontSize = 12.sp, color = Color.White)
-                    }
-                }
-            } else if (asesoria.estado == "CONFIRMADA") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onCancelar,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(text = "Cancelar", fontSize = 12.sp, color = Color.DarkGray)
-                    }
-                    Button(
-                        onClick = onCompletar,
-                        modifier = Modifier.weight(1.3f),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = AzulOscuro)
-                    ) {
-                        Text(text = "Marcar como Completada", fontSize = 11.sp, color = Color.White)
+            when (asesoria.estado) {
+                "PENDIENTE" -> {
+                    if (asesoria.esSoyTutor) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onCancelar,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(text = "Rechazar", fontSize = 12.sp, color = Color.DarkGray)
+                            }
+                            Button(
+                                onClick = onConfirmar,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = GuindaIPN)
+                            ) {
+                                Text(text = "Confirmar", fontSize = 12.sp, color = Color.White)
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = "⏳ Esperando confirmación del tutor",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFFB26A00)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = onCancelar,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(text = "Cancelar solicitud", fontSize = 12.sp, color = Color.DarkGray)
+                        }
                     }
                 }
-            } else {
-                Text(
-                    text = "Estado: ${asesoria.estado}",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (asesoria.estado == "COMPLETADA") Color(0xFF2E7D32) else Color.Red
-                )
+
+                "CONFIRMADA" -> {
+                    if (asesoria.esSoyTutor) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onCancelar,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(text = "Cancelar", fontSize = 12.sp, color = Color.DarkGray)
+                            }
+                            Button(
+                                onClick = onCompletar,
+                                modifier = Modifier.weight(1.3f),
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = AzulOscuro)
+                            ) {
+                                Text(text = "Marcar como Completada", fontSize = 11.sp, color = Color.White)
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = "✅ Sesión confirmada por el tutor",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF2E7D32)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = onCancelar,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(text = "Cancelar cita", fontSize = 12.sp, color = Color.DarkGray)
+                        }
+                    }
+                }
+
+                else -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Estado: ${asesoria.estado}",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (asesoria.estado == "COMPLETADA") Color(0xFF2E7D32) else Color.Red
+                        )
+                        if (asesoria.estado == "COMPLETADA" && !asesoria.esSoyTutor) {
+                            Button(
+                                onClick = onCalificar,
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = AzulOscuro)
+                            ) {
+                                Text(text = "Calificar Tutor", fontSize = 12.sp, color = Color.White)
+                            }
+                        }
+                    }
+                }
             }
         }
     }

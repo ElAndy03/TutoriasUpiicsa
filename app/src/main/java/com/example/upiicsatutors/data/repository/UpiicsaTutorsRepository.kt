@@ -42,6 +42,8 @@ class UpiicsaTutorsRepository(
     private var cacheDocsTutores: List<FirestoreDoc> = emptyList()
 
     private var boletaSesionActual: String = ""
+
+    private var cacheDocsAsesorias: List<FirestoreDoc> = emptyList()
     // --- AUTENTICACIÓN Y PERFIL ---
 
     suspend fun registrarUsuario(perfil: UsuarioPerfil, password: String): Result<UsuarioPerfil> = runCatching {
@@ -175,6 +177,8 @@ class UpiicsaTutorsRepository(
                 val propias = docs.filter { d ->
                     d["boletaTutor"] == boletaActual || d["boletaTutorado"] == boletaActual
                 }
+                cacheDocsAsesorias = propias
+
                 val entities = propias.mapNotNull { d ->
                     val id = d["idAsesoria"] as? String ?: return@mapNotNull null
                     AsesoriaEntity(
@@ -205,7 +209,8 @@ class UpiicsaTutorsRepository(
                         fecha = d["fechaTexto"] as? String ?: "",
                         hora = d["hora"] as? String ?: "",
                         puntoReunion = d["puntoReunion"] as? String ?: "",
-                        estado = d["estado"] as? String ?: "PENDIENTE"
+                        estado = d["estado"] as? String ?: "PENDIENTE",
+                        esSoyTutor = esTutorEnEstaCita
                     )
                 }
             }
@@ -322,6 +327,12 @@ class UpiicsaTutorsRepository(
     }
 
     suspend fun actualizarEstadoAsesoria(idAsesoria: String, nuevoEstado: String): Result<Unit> = runCatching {
+        val doc = cacheDocsAsesorias.find { it["idAsesoria"] == idAsesoria }
+        val esTutor = doc?.get("boletaTutor") == boletaSesionActual
+
+        if ((nuevoEstado == "CONFIRMADA" || nuevoEstado == "COMPLETADA") && !esTutor) {
+            throw IllegalStateException("Solo el tutor asignado puede confirmar o completar la asesoría")
+        }
         remote.actualizarEstadoAsesoria(idAsesoria, nuevoEstado)
     }
 
