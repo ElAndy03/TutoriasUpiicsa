@@ -38,7 +38,11 @@ val AzulOscuro = Color(0xFF0F243E)
 
 @Composable
 fun LoginRegistroScreen(
-    onAccesoExitoso: (UsuarioPerfil) -> Unit
+    cargando: Boolean = false,
+    errorExterno: String = "",
+    onLogin: (boleta: String, password: String) -> Unit = { _, _ -> },
+    onRegistro: (usuario: UsuarioPerfil, password: String) -> Unit = { _, _ -> },
+    onLimpiarError: () -> Unit = {}
 ) {
     var modoRegistro by remember { mutableStateOf(false) }
 
@@ -161,7 +165,7 @@ fun LoginRegistroScreen(
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("Contraseña") },
+                label = { Text("Contraseña (mín. 6 caracteres)") },
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
@@ -186,32 +190,41 @@ fun LoginRegistroScreen(
                 }
             }
 
-            if (mensajeError.isNotEmpty()) {
+            val errorMostrar = mensajeError.ifBlank { errorExterno }
+            if (errorMostrar.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(text = mensajeError, color = Color.Red, fontSize = 13.sp)
+                Text(text = errorMostrar, color = Color.Red, fontSize = 13.sp)
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
             Button(
+                enabled = !cargando,
                 onClick = {
+                    onLimpiarError()
                     if (boleta.isBlank() || password.isBlank()) {
                         mensajeError = "Ingresa tu boleta y contraseña"
+                    } else if (password.length < 6) {
+                        mensajeError = "La contraseña debe tener al menos 6 caracteres"
                     } else if (modoRegistro && nombre.isBlank()) {
                         mensajeError = "Ingresa tu nombre completo"
                     } else {
                         mensajeError = ""
-                        val usuario = UsuarioPerfil(
-                            boleta = boleta,
-                            nombre = if (nombre.isBlank()) "Alumno $boleta" else nombre,
-                            correo = if (correo.isBlank()) "$boleta@alumno.ipn.mx" else correo,
-                            telefono = if (telefono.isBlank()) "No registrado" else telefono,
-                            carrera = if (carrera.isBlank()) "Ing. en Informática" else carrera,
-                            semestre = if (semestre.isBlank()) "5" else semestre,
-                            promedio = if (promedio.isBlank()) "9.0" else promedio,
-                            esTutor = quiereSerTutor
-                        )
-                        onAccesoExitoso(usuario)
+                        if (modoRegistro) {
+                            val usuario = UsuarioPerfil(
+                                boleta = boleta.trim(),
+                                nombre = nombre.trim(),
+                                correo = if (correo.isBlank()) "${boleta.trim()}@alumno.ipn.mx" else correo.trim(),
+                                telefono = if (telefono.isBlank()) "No registrado" else telefono.trim(),
+                                carrera = if (carrera.isBlank()) "Ing. en Informática" else carrera.trim(),
+                                semestre = if (semestre.isBlank()) "5" else semestre.trim(),
+                                promedio = if (promedio.isBlank()) "9.0" else promedio.trim(),
+                                esTutor = quiereSerTutor
+                            )
+                            onRegistro(usuario, password)
+                        } else {
+                            onLogin(boleta.trim(), password)
+                        }
                     }
                 },
                 modifier = Modifier
@@ -221,7 +234,11 @@ fun LoginRegistroScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = AzulOscuro)
             ) {
                 Text(
-                    text = if (modoRegistro) "Registrarme" else "Entrar",
+                    text = when {
+                        cargando -> "Conectando..."
+                        modoRegistro -> "Registrarme"
+                        else -> "Entrar"
+                    },
                     color = Color.White,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
@@ -234,6 +251,7 @@ fun LoginRegistroScreen(
                 onClick = {
                     modoRegistro = !modoRegistro
                     mensajeError = ""
+                    onLimpiarError()
                 }
             ) {
                 Text(

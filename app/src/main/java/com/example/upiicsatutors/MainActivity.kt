@@ -7,12 +7,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.upiicsatutors.ui.viewmodel.MainViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,99 +36,63 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun AppNavegacion() {
+fun AppNavegacion(
+    mainViewModel: MainViewModel = viewModel()
+) {
+    val usuarioActual by mainViewModel.usuarioActual.collectAsState()
+    val listaTutores by mainViewModel.tutores.collectAsState()
+    val listaAsesorias by mainViewModel.asesorias.collectAsState()
+    val cargando by mainViewModel.cargando.collectAsState()
+    val errorAuth by mainViewModel.errorAuth.collectAsState()
+
     var pantallaActual by remember { mutableStateOf("login") }
-    var usuarioActual by remember { mutableStateOf<UsuarioPerfil?>(null) }
     var tutorSeleccionado by remember { mutableStateOf<TutorInfo?>(null) }
 
-    var listaTutores by remember {
-        mutableStateOf(
-            listOf(
-                TutorInfo(
-                    boleta = "2024601713",
-                    nombre = "Andres Dominguez Morales",
-                    carrera = "Ing. en Informática",
-                    materias = listOf("Cálculo", "Álgebra Lineal"),
-                    calificacion = 5.0f,
-                    disponibilidad = "Alta",
-                    horarios = "Lunes 14:00 - 16:00, Miércoles 14:00 - 16:00",
-                    resenas = emptyList()
-                ),
-                TutorInfo(
-                    boleta = "2024600245",
-                    nombre = "Victor Muñoz Jimenez",
-                    carrera = "Ing. en Informática",
-                    materias = listOf("Cálculo", "Programación"),
-                    calificacion = 5.0f,
-                    disponibilidad = "Alta",
-                    horarios = "Martes 11:00 - 13:00, Jueves 11:00 - 13:00",
-                    resenas = emptyList()
-                ),
-                TutorInfo(
-                    boleta = "2024602020",
-                    nombre = "Eliel Bello Cortes",
-                    carrera = "Ing. en Informática",
-                    materias = listOf("Física", "Bases de Datos"),
-                    calificacion = 5.0f,
-                    disponibilidad = "Media",
-                    horarios = "Viernes 10:00 - 12:00, Viernes 12:00 - 14:00",
-                    resenas = emptyList()
-                )
-            )
-        )
-    }
-
-    var listaAsesorias by remember {
-        mutableStateOf(listOf<AsesoriaItem>())
+    // Si hay sesión activa guardada al abrir la app, entra directo
+    LaunchedEffect(usuarioActual) {
+        if (usuarioActual != null && pantallaActual == "login") {
+            pantallaActual = "buscar_tutor"
+        }
     }
 
     when (pantallaActual) {
         "login" -> LoginRegistroScreen(
-            onAccesoExitoso = { usuario ->
-                usuarioActual = usuario
-                pantallaActual = if (usuario.esTutor) "registro_tutor" else "buscar_tutor"
+            cargando = cargando,
+            errorExterno = errorAuth,
+            onLimpiarError = { mainViewModel.limpiarErrorAuth() },
+            onLogin = { boleta, password ->
+                mainViewModel.iniciarSesion(boleta, password) { usuario ->
+                    pantallaActual = if (usuario.esTutor && usuario.materias.isEmpty()) {
+                        "registro_tutor"
+                    } else {
+                        "buscar_tutor"
+                    }
+                }
+            },
+            onRegistro = { usuario, password ->
+                mainViewModel.registrarUsuario(usuario, password) { creado ->
+                    pantallaActual = if (creado.esTutor) "registro_tutor" else "buscar_tutor"
+                }
             }
         )
+
         "registro_tutor" -> {
             val user = usuarioActual
             if (user != null) {
                 RegistroTutorScreen(
                     boleta = user.boleta,
                     onGuardarTutor = { materias, horarios ->
-                        val usuarioActualizado = user.copy(
-                            esTutor = true,
-                            materias = materias,
-                            horarios = horarios
-                        )
-                        usuarioActual = usuarioActualizado
-
-                        val nuevoTutor = TutorInfo(
-                            boleta = user.boleta,
-                            nombre = user.nombre,
-                            carrera = user.carrera,
-                            materias = materias,
-                            calificacion = 5.0f,
-                            disponibilidad = "Alta",
-                            horarios = horarios,
-                            resenas = emptyList(),
-                            fotoPerfil = user.fotoPerfil
-                        )
-
-                        val yaExistia = listaTutores.any { it.boleta == user.boleta }
-                        listaTutores = if (yaExistia) {
-                            listaTutores.map { if (it.boleta == user.boleta) nuevoTutor else it }
-                        } else {
-                            listOf(nuevoTutor) + listaTutores
+                        mainViewModel.guardarPerfilTutor(materias, horarios) {
+                            pantallaActual = "buscar_tutor"
                         }
-
-                        pantallaActual = "buscar_tutor"
                     },
                     onVolver = {
-                        pantallaActual = if (user.materias.isNotEmpty()) "mi_perfil" else "login"
+                        pantallaActual = if (user.materias.isNotEmpty()) "mi_perfil" else "buscar_tutor"
                     }
                 )
             }
         }
+
         "buscar_tutor" -> BuscarTutorScreen(
             listaTutores = listaTutores,
             onSeleccionarTutor = { tutor ->
@@ -133,10 +101,14 @@ fun AppNavegacion() {
             },
             onIrAMisAsesorias = { pantallaActual = "mis_asesorias" },
             onIrAMiPerfil = { pantallaActual = "mi_perfil" },
-            onCerrarSesion = { pantallaActual = "login" }
+            onCerrarSesion = {
+                mainViewModel.cerrarSesion()
+                pantallaActual = "login"
+            }
         )
+
         "perfil_tutor" -> {
-            val tutorActual = tutorSeleccionado
+            val tutorActual = listaTutores.find { it.boleta == tutorSeleccionado?.boleta } ?: tutorSeleccionado
             if (tutorActual != null) {
                 PerfilTutorScreen(
                     tutor = tutorActual,
@@ -145,65 +117,45 @@ fun AppNavegacion() {
                 )
             }
         }
+
         "agendar_asesoria" -> {
             val tutorActual = tutorSeleccionado
             if (tutorActual != null) {
                 AgendarAsesoriaScreen(
                     tutor = tutorActual,
                     onConfirmarSolicitud = { nuevaAsesoria ->
-                        listaAsesorias = listOf(nuevaAsesoria) + listaAsesorias
-                        pantallaActual = "mis_asesorias"
+                        mainViewModel.agendarAsesoria(tutorActual, nuevaAsesoria) {
+                            pantallaActual = "mis_asesorias"
+                        }
                     },
                     onVolver = { pantallaActual = "perfil_tutor" }
                 )
             }
         }
+
         "mis_asesorias" -> MisAsesoriasScreen(
             listaAsesorias = listaAsesorias,
             onActualizarEstado = { idAsesoria, nuevoEstado ->
-                listaAsesorias = listaAsesorias.map { item ->
-                    if (item.id == idAsesoria) item.copy(estado = nuevoEstado) else item
-                }
+                mainViewModel.actualizarEstadoAsesoria(idAsesoria, nuevoEstado)
             },
             onEnviarCalificacion = { nombreTutor, estrellas, comentario ->
-                listaTutores = listaTutores.map { tutor ->
-                    if (tutor.nombre == nombreTutor) {
-                        val nuevoPromedio = if (tutor.resenas.isEmpty()) {
-                            estrellas.toFloat()
-                        } else {
-                            (tutor.calificacion + estrellas.toFloat()) / 2f
-                        }
-                        val promedioRedondeado = (nuevoPromedio * 10).toInt() / 10f
-                        tutor.copy(
-                            calificacion = promedioRedondeado,
-                            resenas = listOf(comentario) + tutor.resenas
-                        )
-                    } else {
-                        tutor
-                    }
-                }
+                mainViewModel.enviarCalificacion(nombreTutor, estrellas, comentario)
             },
             onIrInicio = { pantallaActual = "buscar_tutor" },
             onIrPerfil = { pantallaActual = "mi_perfil" }
         )
+
         "mi_perfil" -> {
             val user = usuarioActual
             if (user != null) {
                 MiPerfilScreen(
                     usuario = user,
                     onActualizarFoto = { nuevaFoto ->
-                        usuarioActual = user.copy(fotoPerfil = nuevaFoto)
-                        listaTutores = listaTutores.map { tutor ->
-                            if (tutor.boleta == user.boleta) {
-                                tutor.copy(fotoPerfil = nuevaFoto)
-                            } else {
-                                tutor
-                            }
-                        }
+                        mainViewModel.actualizarFotoLocal(nuevaFoto)
                     },
                     onConfigurarTutor = { pantallaActual = "registro_tutor" },
                     onCerrarSesion = {
-                        usuarioActual = null
+                        mainViewModel.cerrarSesion()
                         pantallaActual = "login"
                     },
                     onIrInicio = { pantallaActual = "buscar_tutor" },
