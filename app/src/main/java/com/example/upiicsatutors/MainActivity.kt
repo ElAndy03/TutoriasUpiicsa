@@ -1,8 +1,12 @@
 package com.example.upiicsatutors
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -15,12 +19,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.upiicsatutors.ui.viewmodel.MainViewModel
 
 class MainActivity : ComponentActivity() {
+
+    private val requestPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ -> }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        NotificacionHelper.inicializar(this)
+        NotificacionHelper.limpiarNotificacionSistema(this)
+        solicitarPermisoNotificaciones()
+
         setContent {
             MaterialTheme {
                 Surface(
@@ -30,6 +45,23 @@ class MainActivity : ComponentActivity() {
                 ) {
                     AppNavegacion()
                 }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        NotificacionHelper.limpiarNotificacionSistema(this)
+    }
+
+    private fun solicitarPermisoNotificaciones() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val permiso = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            )
+            if (permiso != PackageManager.PERMISSION_GRANTED) {
+                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
     }
@@ -48,7 +80,6 @@ fun AppNavegacion(
     var pantallaActual by remember { mutableStateOf("login") }
     var tutorSeleccionado by remember { mutableStateOf<TutorInfo?>(null) }
 
-    // Si hay sesión activa guardada al abrir la app, entra directo
     LaunchedEffect(usuarioActual) {
         if (usuarioActual != null && pantallaActual == "login") {
             pantallaActual = "buscar_tutor"

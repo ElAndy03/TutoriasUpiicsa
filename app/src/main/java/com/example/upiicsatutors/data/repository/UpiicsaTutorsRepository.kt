@@ -1,6 +1,7 @@
 package com.example.upiicsatutors.data.repository
 
 import com.example.upiicsatutors.AsesoriaItem
+import com.example.upiicsatutors.NotificacionHelper
 import com.example.upiicsatutors.TutorInfo
 import com.example.upiicsatutors.UsuarioPerfil
 import com.example.upiicsatutors.data.local.AlumnoEntity
@@ -44,6 +45,10 @@ class UpiicsaTutorsRepository(
     private var boletaSesionActual: String = ""
 
     private var cacheDocsAsesorias: List<FirestoreDoc> = emptyList()
+
+    private var cargaInicialTutoresLista = false
+    private val boletasTutoresConocidos = mutableSetOf<String>()
+
     // --- AUTENTICACIÓN Y PERFIL ---
 
     suspend fun registrarUsuario(perfil: UsuarioPerfil, password: String): Result<UsuarioPerfil> = runCatching {
@@ -126,6 +131,9 @@ class UpiicsaTutorsRepository(
         regTutores?.remove()
         regAsesorias?.remove()
         regResenas?.remove()
+        boletaSesionActual = ""
+        cargaInicialTutoresLista = false
+        boletasTutoresConocidos.clear()
         remote.cerrarSesion()
     }
 
@@ -133,6 +141,9 @@ class UpiicsaTutorsRepository(
 
     fun iniciarSincronizacion(boletaActual: String) {
         boletaSesionActual = boletaActual.trim()
+        cargaInicialTutoresLista = false
+        boletasTutoresConocidos.clear()
+
         regTutores?.remove()
         regAsesorias?.remove()
         regResenas?.remove()
@@ -165,6 +176,24 @@ class UpiicsaTutorsRepository(
 
         regTutores = remote.escucharTutores { docs ->
             scope.launch {
+                val boletasActuales = docs.mapNotNull { it["boleta"] as? String }
+                if (!cargaInicialTutoresLista) {
+                    boletasTutoresConocidos.addAll(boletasActuales)
+                    cargaInicialTutoresLista = true
+                } else {
+                    for (doc in docs) {
+                        val boletaTutor = doc["boleta"] as? String ?: continue
+                        if (!boletasTutoresConocidos.contains(boletaTutor)) {
+                            boletasTutoresConocidos.add(boletaTutor)
+                            if (boletaTutor != boletaSesionActual) {
+                                val nombre = doc["nombre"] as? String ?: "Nuevo Tutor"
+                                val carrera = doc["carrera"] as? String ?: "UPIICSA"
+                                NotificacionHelper.notificarNuevoTutor(nombre, carrera)
+                            }
+                        }
+                    }
+                }
+
                 cacheDocsTutores = docs
                 val alumnos = docs.mapNotNull { runCatching { mapDocToAlumnoEntity(it) }.getOrNull() }
                 if (alumnos.isNotEmpty()) dao.upsertAlumnos(alumnos)
