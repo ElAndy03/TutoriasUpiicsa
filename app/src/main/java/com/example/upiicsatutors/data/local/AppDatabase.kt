@@ -55,18 +55,18 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         fun catalogoInicialUpiicsa(): List<MateriaEntity> = listOf(
-            MateriaEntity(1, "Álgebra Lineal", "Matemáticas", "Tronco Común"),
-            MateriaEntity(2, "Cálculo Diferencial e Integral", "Matemáticas", "Tronco Común"),
-            MateriaEntity(3, "Probabilidad y Estadística", "Matemáticas", "Tronco Común"),
-            MateriaEntity(4, "Fundamentos de Programación", "Computación", "Ing. en Informática"),
-            MateriaEntity(5, "Programación Orientada a Objetos", "Computación", "Ing. en Informática"),
-            MateriaEntity(6, "Estructuras de Datos", "Computación", "Ing. en Informática"),
-            MateriaEntity(7, "Bases de Datos", "Informática", "Ing. en Informática"),
-            MateriaEntity(8, "Sistemas Operativos", "Informática", "Ing. en Informática"),
-            MateriaEntity(9, "Redes de Computadoras", "Informática", "Ing. en Informática"),
-            MateriaEntity(10, "Contabilidad de Costos", "Finanzas", "Tronco Común"),
-            MateriaEntity(11, "Ingeniería Económica", "Economía", "Tronco Común"),
-            MateriaEntity(12, "Administración Integral", "Administración", "Tronco Común")
+            MateriaEntity(1, "Cálculo Diferencial e Integral", "Matemáticas", "Tronco Común"),
+            MateriaEntity(2, "Álgebra Lineal", "Matemáticas", "Tronco Común"),
+            MateriaEntity(3, "Matemáticas Discretas", "Matemáticas", "Ingeniería en Informática"),
+            MateriaEntity(4, "Probabilidad y Estadística", "Matemáticas", "Tronco Común"),
+            MateriaEntity(5, "Fundamentos de Programación", "Computación", "Ingeniería en Informática"),
+            MateriaEntity(6, "Programación Orientada a Objetos", "Computación", "Ingeniería en Informática"),
+            MateriaEntity(7, "Estructuras de Datos", "Computación", "Ingeniería en Informática"),
+            MateriaEntity(8, "Bases de Datos", "Informática", "Ingeniería en Informática"),
+            MateriaEntity(9, "Sistemas Operativos", "Informática", "Ingeniería en Informática"),
+            MateriaEntity(10, "Ingeniería de Software", "Informática", "Ingeniería en Informática"),
+            MateriaEntity(11, "Redes y Conectividad", "Informática", "Ingeniería en Informática"),
+            MateriaEntity(12, "Arquitectura de Computadoras", "Computación", "Ingeniería en Informática")
         )
     }
 }

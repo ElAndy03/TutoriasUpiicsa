@@ -1,6 +1,7 @@
 package com.example.upiicsatutors
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,7 +54,8 @@ fun LoginRegistroScreen(
     var nombre by remember { mutableStateOf("") }
     var correo by remember { mutableStateOf("") }
     var telefono by remember { mutableStateOf("") }
-    var carrera by remember { mutableStateOf("Ing. en Informática") }
+    var carrera by remember { mutableStateOf(CatalogoUpiicsa.carrerasOficiales.first()) }
+    var expandirCarreras by remember { mutableStateOf(false) }
     var semestre by remember { mutableStateOf("") }
     var promedio by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -131,13 +136,46 @@ fun LoginRegistroScreen(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
-                OutlinedTextField(
-                    value = carrera,
-                    onValueChange = { carrera = it },
-                    label = { Text("Carrera") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
+                Text(
+                    text = "Carrera (UPIICSA)",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AzulOscuro,
+                    modifier = Modifier.fillMaxWidth()
                 )
+                Spacer(modifier = Modifier.height(4.dp))
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { expandirCarreras = true }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(text = carrera, fontSize = 14.sp, color = Color.Black)
+                            Text(text = "▼", fontSize = 12.sp, color = GuindaIPN)
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = expandirCarreras,
+                        onDismissRequest = { expandirCarreras = false }
+                    ) {
+                        CatalogoUpiicsa.carrerasOficiales.forEach { opcionCarrera ->
+                            DropdownMenuItem(
+                                text = { Text(text = opcionCarrera, fontSize = 14.sp) },
+                                onClick = {
+                                    carrera = opcionCarrera
+                                    expandirCarreras = false
+                                }
+                            )
+                        }
+                    }
+                }
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Row(
@@ -216,7 +254,7 @@ fun LoginRegistroScreen(
                                 nombre = nombre.trim(),
                                 correo = if (correo.isBlank()) "${boleta.trim()}@alumno.ipn.mx" else correo.trim(),
                                 telefono = if (telefono.isBlank()) "No registrado" else telefono.trim(),
-                                carrera = if (carrera.isBlank()) "Ing. en Informática" else carrera.trim(),
+                                carrera = carrera,
                                 semestre = if (semestre.isBlank()) "5" else semestre.trim(),
                                 promedio = if (promedio.isBlank()) "9.0" else promedio.trim(),
                                 esTutor = quiereSerTutor

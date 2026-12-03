@@ -41,15 +41,7 @@ fun RegistroTutorScreen(
     onGuardarTutor: (materiasSeleccionadas: List<String>, horarios: String) -> Unit,
     onVolver: () -> Unit
 ) {
-    val listaMateriasDisponibles = listOf(
-        "Cálculo",
-        "Física",
-        "Álgebra Lineal",
-        "Perfiles",
-        "Programación",
-        "Bases de Datos",
-        "Redes"
-    )
+    val listaMateriasDisponibles = CatalogoUpiicsa.materiasInformatica
 
     var materiasElegidas by remember { mutableStateOf(listOf<String>()) }
     var horarios by remember { mutableStateOf("") }
@@ -124,7 +116,7 @@ fun RegistroTutorScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Seleccionar materias a impartir",
+                text = "Seleccionar materias a impartir (Ing. en Informática)",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.fillMaxWidth()

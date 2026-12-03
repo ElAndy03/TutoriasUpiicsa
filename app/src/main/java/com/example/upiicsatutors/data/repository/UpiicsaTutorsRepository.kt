@@ -239,7 +239,8 @@ class UpiicsaTutorsRepository(
                         hora = d["hora"] as? String ?: "",
                         puntoReunion = d["puntoReunion"] as? String ?: "",
                         estado = d["estado"] as? String ?: "PENDIENTE",
-                        esSoyTutor = esTutorEnEstaCita
+                        esSoyTutor = esTutorEnEstaCita,
+                        calificada = d["calificada"] as? Boolean ?: false
                     )
                 }
             }
@@ -337,7 +338,8 @@ class UpiicsaTutorsRepository(
             "fechaTimestamp" to ahora,
             "hora" to item.hora,
             "puntoReunion" to item.puntoReunion,
-            "estado" to item.estado.ifBlank { "PENDIENTE" }
+            "estado" to item.estado.ifBlank { "PENDIENTE" },
+            "calificada" to false
         )
         remote.guardarAsesoriaFirestore(id, doc)
 
@@ -366,11 +368,17 @@ class UpiicsaTutorsRepository(
     }
 
     suspend fun enviarCalificacion(
+        idAsesoria: String,
         nombreTutor: String,
         boletaEvaluador: String,
         estrellas: Int,
         comentario: String
     ): Result<Unit> = runCatching {
+        val asesoriaDoc = cacheDocsAsesorias.find { it["idAsesoria"] == idAsesoria }
+        if (asesoriaDoc?.get("calificada") as? Boolean == true) {
+            throw IllegalStateException("Esta asesoría ya fue calificada anteriormente")
+        }
+
         val tutorDoc = cacheDocsTutores.find {
             (it["nombre"] as? String).equals(nombreTutor, ignoreCase = true)
         }
@@ -382,7 +390,7 @@ class UpiicsaTutorsRepository(
             idResena,
             mapOf(
                 "idResena" to idResena,
-                "idAsesoria" to "",
+                "idAsesoria" to idAsesoria,
                 "boletaEvaluador" to boletaEvaluador,
                 "boletaEvaluado" to boletaTutor,
                 "puntuacion" to estrellas,
@@ -403,6 +411,12 @@ class UpiicsaTutorsRepository(
                 "totalResenas" to nuevoTotal
             )
         )
+
+        // Marca la asesoría como calificada para impedir múltiples reseñas en la misma sesión
+        val docActualizado = (asesoriaDoc ?: emptyMap()).toMutableMap().apply {
+            put("calificada", true)
+        }
+        remote.guardarAsesoriaFirestore(idAsesoria, docActualizado)
     }
 
     // --- MAPPERS ---

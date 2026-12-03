@@ -33,13 +33,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val errorAuth: StateFlow<String> = _errorAuth.asStateFlow()
 
     init {
-        viewModelScope.launch {
-            val sesionPrevia = repository.restaurarSesion()
-            if (sesionPrevia != null) {
-                _usuarioActual.value = sesionPrevia
-                repository.iniciarSincronizacion(sesionPrevia.boleta)
-            }
-        }
+        // Exige iniciar sesión cada vez que la aplicación se abre tras cerrarse
+        repository.cerrarSesion()
     }
 
     fun limpiarErrorAuth() {
@@ -115,10 +110,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun enviarCalificacion(nombreTutor: String, estrellas: Int, comentario: String) {
+    fun enviarCalificacion(idAsesoria: String, nombreTutor: String, estrellas: Int, comentario: String) {
         val evaluador = _usuarioActual.value?.boleta ?: return
         viewModelScope.launch {
-            repository.enviarCalificacion(nombreTutor, evaluador, estrellas, comentario)
+            repository.enviarCalificacion(idAsesoria, nombreTutor, evaluador, estrellas, comentario)
         }
     }
 

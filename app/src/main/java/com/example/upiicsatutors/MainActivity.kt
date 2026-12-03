@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,12 +78,6 @@ fun AppNavegacion(
 
     var pantallaActual by remember { mutableStateOf("login") }
     var tutorSeleccionado by remember { mutableStateOf<TutorInfo?>(null) }
-
-    LaunchedEffect(usuarioActual) {
-        if (usuarioActual != null && pantallaActual == "login") {
-            pantallaActual = "buscar_tutor"
-        }
-    }
 
     when (pantallaActual) {
         "login" -> LoginRegistroScreen(
@@ -169,8 +162,8 @@ fun AppNavegacion(
             onActualizarEstado = { idAsesoria, nuevoEstado ->
                 mainViewModel.actualizarEstadoAsesoria(idAsesoria, nuevoEstado)
             },
-            onEnviarCalificacion = { nombreTutor, estrellas, comentario ->
-                mainViewModel.enviarCalificacion(nombreTutor, estrellas, comentario)
+            onEnviarCalificacion = { idAsesoria, nombreTutor, estrellas, comentario ->
+                mainViewModel.enviarCalificacion(idAsesoria, nombreTutor, estrellas, comentario)
             },
             onIrInicio = { pantallaActual = "buscar_tutor" },
             onIrPerfil = { pantallaActual = "mi_perfil" }

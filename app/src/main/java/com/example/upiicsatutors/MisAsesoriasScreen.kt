@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.sp
 fun MisAsesoriasScreen(
     listaAsesorias: List<AsesoriaItem>,
     onActualizarEstado: (idAsesoria: String, nuevoEstado: String) -> Unit,
-    onEnviarCalificacion: (nombreTutor: String, estrellas: Int, comentario: String) -> Unit,
+    onEnviarCalificacion: (idAsesoria: String, nombreTutor: String, estrellas: Int, comentario: String) -> Unit,
     onIrInicio: () -> Unit,
     onIrPerfil: () -> Unit
 ) {
@@ -187,9 +187,11 @@ fun MisAsesoriasScreen(
                                 onActualizarEstado(asesoria.id, "COMPLETADA")
                             },
                             onCalificar = {
-                                asesoriaACalificar = asesoria
-                                estrellasSeleccionadas = 5
-                                comentarioResena = ""
+                                if (!asesoria.calificada) {
+                                    asesoriaACalificar = asesoria
+                                    estrellasSeleccionadas = 5
+                                    comentarioResena = ""
+                                }
                             }
                         )
                     }
@@ -329,7 +331,12 @@ fun MisAsesoriasScreen(
                 Button(
                     onClick = {
                         val textoFinal = if (comentarioResena.isBlank()) "Excelente tutor" else comentarioResena
-                        onEnviarCalificacion(itemCalificar.nombreCompanero, estrellasSeleccionadas, textoFinal)
+                        onEnviarCalificacion(
+                            itemCalificar.id,
+                            itemCalificar.nombreCompanero,
+                            estrellasSeleccionadas,
+                            textoFinal
+                        )
                         asesoriaACalificar = null
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = AzulOscuro)
@@ -478,12 +485,21 @@ fun TarjetaAsesoriaItem(
                             color = if (asesoria.estado == "COMPLETADA") Color(0xFF2E7D32) else Color.Red
                         )
                         if (asesoria.estado == "COMPLETADA" && !asesoria.esSoyTutor) {
-                            Button(
-                                onClick = onCalificar,
-                                shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = AzulOscuro)
-                            ) {
-                                Text(text = "Calificar Tutor", fontSize = 12.sp, color = Color.White)
+                            if (asesoria.calificada) {
+                                Text(
+                                    text = "✓ Reseña enviada",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF2E7D32)
+                                )
+                            } else {
+                                Button(
+                                    onClick = onCalificar,
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = AzulOscuro)
+                                ) {
+                                    Text(text = "Calificar Tutor", fontSize = 12.sp, color = Color.White)
+                                }
                             }
                         }
                     }

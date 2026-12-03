@@ -62,17 +62,18 @@ fun BuscarTutorScreen(
     var filtroCarrera by remember { mutableStateOf("Todas") }
     var filtroCalificacion by remember { mutableStateOf(0.0f) }
 
-    val opcionesMateria = listOf("Todas", "Cálculo", "Álgebra Lineal", "Física", "Programación", "Bases de Datos", "Redes", "Perfiles")
-    val opcionesCarrera = listOf("Todas", "Ing. en Informática", "CPI", "Ing. Industrial", "Administración")
-    val opcionesCalif = listOf(0.0f, 4.0f, 4.5f, 5.0f)
+    val opcionesMateria = listOf("Todas") + CatalogoUpiicsa.materiasInformatica
+    val opcionesCarrera = listOf("Todas") + CatalogoUpiicsa.carrerasOficiales
 
     val tutoresFiltrados = listaTutores.filter { tutor ->
         val coincideTexto = textoBusqueda.isBlank() ||
                 tutor.nombre.contains(textoBusqueda, ignoreCase = true) ||
                 tutor.materias.any { it.contains(textoBusqueda, ignoreCase = true) }
 
-        val coincideMateria = filtroMateria == "Todas" || tutor.materias.contains(filtroMateria)
-        val coincideCarrera = filtroCarrera == "Todas" || tutor.carrera == filtroCarrera
+        val coincideMateria = filtroMateria == "Todas" ||
+                tutor.materias.any { it.equals(filtroMateria, ignoreCase = true) }
+        val coincideCarrera = filtroCarrera == "Todas" ||
+                tutor.carrera.equals(filtroCarrera, ignoreCase = true)
         val coincideCalif = tutor.calificacion >= filtroCalificacion
 
         coincideTexto && coincideMateria && coincideCarrera && coincideCalif
@@ -138,7 +139,7 @@ fun BuscarTutorScreen(
             OutlinedTextField(
                 value = textoBusqueda,
                 onValueChange = { textoBusqueda = it },
-                placeholder = { Text("Buscar en búsqueda...") },
+                placeholder = { Text("Buscar por nombre o materia...") },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
                 singleLine = true
